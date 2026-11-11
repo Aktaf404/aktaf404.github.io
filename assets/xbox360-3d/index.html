@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Xbox 360 Controller — 3D</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0b0e13; overflow: hidden; }
+  body { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  canvas { display: block; touch-action: none; }
+  #hud {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    display: flex; gap: 6px; padding: 6px; border-radius: 12px;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.09);
+    backdrop-filter: blur(8px); z-index: 5;
+  }
+  #hud button {
+    font: 600 12px/1 inherit; color: #cdd4de; background: none; border: 0;
+    padding: 8px 12px; border-radius: 8px; cursor: pointer; letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  #hud button:hover { background: rgba(255,255,255,.09); color: #fff; }
+  #hud button.on { background: rgba(16,124,16,.28); color: #7ef07e; }
+  #tag {
+    position: fixed; left: 20px; bottom: 22px; color: #6d7686; font-size: 11px;
+    letter-spacing: .18em; text-transform: uppercase; z-index: 5;
+  }
+  body.nogui #hud, body.nogui #tag { display: none; }
+</style>
+</head>
+<body>
+<div id="tag">Xbox 360 Controller</div>
+<div id="hud">
+  <button data-a="tq" class="on">3/4</button>
+  <button data-a="top">Top</button>
+  <button data-a="front">Front</button>
+  <button data-a="side">Side</button>
+  <button data-a="back">Back</button>
+</div>
+<script type="importmap">
+{ "imports": {
+  "three": "./lib/three.module.js",
+  "three/addons/": "./lib/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
+
+/* ---------- renderer / scene ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.22;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0e13);
+scene.fog = new THREE.Fog(0x0b0e13, 55, 95);
+
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 300);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.85;
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.075;
+controls.minDistance = 13;
+controls.maxDistance = 60;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.target.set(0, 1.6, 0.5);
+
+/* ---------- lights ---------- */
+scene.add(new THREE.HemisphereLight(0xdfe9ff, 0x0a0c10, 0.55));
+
+const key = new THREE.DirectionalLight(0xffffff, 2.6);
+key.position.set(9, 16, 7);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.bias = -0.0008;
+key.shadow.normalBias = 0.02;
+const sc = key.shadow.camera;
+sc.left = -12; sc.right = 12; sc.top = 12; sc.bottom = -12; sc.near = 1; sc.far = 45;
+scene.add(key);
+
+const rim = new THREE.DirectionalLight(0x8fc7ff, 1.5);
+rim.position.set(-10, 7, -11);
+scene.add(rim);
+
+const fill = new THREE.PointLight(0xffd9b0, 30, 45, 2);
+fill.position.set(3, 6, 10);
+scene.add(fill);
+
+/* ---------- floor ---------- */
+const floor = new THREE.Mesh(
+  new THREE.CircleGeometry(48, 96),
+  new THREE.MeshStandardMaterial({ color: 0x0e1219, roughness: 0.94, metalness: 0.0 })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+/* ---------- materials ---------- */
+const M = {
+  shell:    new THREE.MeshPhysicalMaterial({ color: 0xdfe3e7, roughness: 0.42, metalness: 0.06, clearcoat: 0.5, clearcoatRoughness: 0.45 }),
+  shellDim: new THREE.MeshPhysicalMaterial({ color: 0xc3c9cf, roughness: 0.5, metalness: 0.08, clearcoat: 0.35 }),
+  dark:     new THREE.MeshStandardMaterial({ color: 0x23262b, roughness: 0.62, metalness: 0.15 }),
+  rubber:   new THREE.MeshStandardMaterial({ color: 0x1b1d21, roughness: 0.92, metalness: 0.02 }),
+  metal:    new THREE.MeshStandardMaterial({ color: 0xb9bfc6, roughness: 0.28, metalness: 0.9 }),
+  chrome:   new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.16, metalness: 1.0 }),
+  gray:     new THREE.MeshStandardMaterial({ color: 0x9aa1a9, roughness: 0.45, metalness: 0.35 }),
+  led:      new THREE.MeshStandardMaterial({ color: 0x0a2a0a, emissive: 0x39c94a, emissiveIntensity: 1.1, roughness: 0.35 }),
+  green:    new THREE.MeshStandardMaterial({ color: 0x4ea62b, roughness: 0.35, metalness: 0.05 }),
+  red:      new THREE.MeshStandardMaterial({ color: 0xd12b22, roughness: 0.35, metalness: 0.05 }),
+  blue:     new THREE.MeshStandardMaterial({ color: 0x1173cf, roughness: 0.35, metalness: 0.05 }),
+  yellow:   new THREE.MeshStandardMaterial({ color: 0xe9a900, roughness: 0.35, metalness: 0.05 }),
+};
+
+/* ---------- helpers ---------- */
+function roundedRect(w, h, r) {
+  const s = new THREE.Shape();
+  const x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0);
+  s.lineTo(x + w, y + h - r); s.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2);
+  s.lineTo(x + r, y + h); s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
+  s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
+  return s;
+}
+
+function slab(shape, depth, bevel, mat) {
+  const g = new THREE.ExtrudeGeometry(shape, {
+    depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel,
+    bevelSegments: 5, curveSegments: 22, steps: 1
+  });
+  g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, mat);
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+
+function roundBox(w, h, d, r, mat) {
+  const m = slab(roundedRect(w, d, Math.min(r, d / 2 - 0.001)), h - 2 * r, Math.min(r, 0.6), mat);
+  m.position.y = r;
+  return m;
+}
+
+function letterTexture(ch, fg, bg, ring) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, 256, 256);
+  if (ring) {
+    g.strokeStyle = ring; g.lineWidth = 16;
+    g.beginPath(); g.arc(128, 128, 104, 0, Math.PI * 2); g.stroke();
+  }
+  g.fillStyle = fg;
+  g.font = 'bold 148px Helvetica, Arial, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(ch, 128, 140);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+const model = new THREE.Group();
+scene.add(model);
+
+/* ---------- shell ---------- */
+const BODY_H = 1.2, BEV = 0.62;
+const TOP = BODY_H + 2 * BEV; // top cap sits at depth + bevelThickness, shell shifted up by bevel
+
+const outlineR = [
+  [0, -3.25], [2.20, -3.20], [4.20, -2.90], [5.60, -2.20], [6.15, -1.40],
+  [6.20, -0.20], [5.95, 1.00], [5.90, 2.20], [6.15, 3.40], [5.95, 4.60],
+  [5.30, 5.60], [4.30, 6.35], [3.35, 6.50], [2.55, 6.20], [2.30, 5.20],
+  [2.45, 4.00], [2.30, 3.10], [1.55, 2.55], [0, 2.40]
+];
+const outline = outlineR.concat(
+  outlineR.slice(1, -1).reverse().map(([x, z]) => [-x, z])
+);
+const bodyShape = new THREE.Shape();
+const v2 = outline.map(([x, z]) => new THREE.Vector2(x, -z));
+bodyShape.moveTo(v2[0].x, v2[0].y);
+bodyShape.splineThru(v2.slice(1));
+bodyShape.closePath();
+
+const shell = slab(bodyShape, BODY_H, BEV, M.shell);
+shell.position.y = BEV;
+model.add(shell);
+
+/* ---------- shoulder bumpers (LB / RB) ---------- */
+function bumper(sign) {
+  const g = new THREE.Group();
+  // LB / RB: rounded strip lying along the front shoulder
+  const bar = roundBox(2.7, 0.55, 0.95, 0.24, M.shellDim);
+  bar.position.set(sign * 3.25, TOP - 0.52, -3.0);
+  bar.rotation.set(-0.16, sign * 0.26, 0);
+  g.add(bar);
+
+  // LT / RT: trigger hanging below and behind the bumper
+  const trig = roundBox(2.1, 1.35, 1.25, 0.4, M.shellDim);
+  trig.position.set(sign * 3.25, 0.85, -3.35);
+  trig.rotation.set(-0.32, sign * 0.18, 0);
+  g.add(trig);
+  return g;
+}
+model.add(bumper(1), bumper(-1));
+
+/* ---------- analog stick ---------- */
+function stick(x, z) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.28, 1.34, 0.34, 48), M.dark);
+  base.position.y = TOP - 0.12;
+  base.castShadow = base.receiveShadow = true;
+  g.add(base);
+
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.09, 10, 40), M.gray);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = TOP + 0.09;
+  g.add(ring);
+
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 0.6, 32), M.dark);
+  stem.position.y = TOP + 0.32;
+  stem.castShadow = true;
+  g.add(stem);
+
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.99, 0.9, 0.42, 40), M.rubber);
+  cap.position.y = TOP + 0.78;
+  cap.castShadow = cap.receiveShadow = true;
+  g.add(cap);
+
+  // dished top: torus lip + recessed disc
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.11, 10, 40), M.rubber);
+  lip.rotation.x = -Math.PI / 2;
+  lip.position.y = TOP + 0.98;
+  g.add(lip);
+
+  const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.06, 32), M.dark);
+  dish.position.y = TOP + 0.95;
+  g.add(dish);
+
+  // grip ridges
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    const rid = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.28, 0.1), M.dark);
+    rid.position.set(Math.cos(a) * 0.96, TOP + 0.78, Math.sin(a) * 0.96);
+    g.add(rid);
+  }
+  g.position.set(x, 0, z);
+  return g;
+}
+model.add(stick(-2.72, -1.00), stick(1.80, 1.55));
+
+/* ---------- d-pad ---------- */
+function dpad(x, z) {
+  const g = new THREE.Group();
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.22, 0.28, 48), M.dark);
+  plate.position.y = TOP - 0.06;
+  plate.castShadow = plate.receiveShadow = true;
+  g.add(plate);
+
+  const a = 1.02, b = 0.36;
+  const pts = [
+    [-b, -a], [b, -a], [b, -b], [a, -b], [a, b], [b, b],
+    [b, a], [-b, a], [-b, b], [-a, b], [-a, -b], [-b, -b]
+  ];
+  const s = new THREE.Shape();
+  s.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
+  s.closePath();
+  const cross = slab(s, 0.3, 0.09, M.gray);
+  cross.position.y = TOP + 0.16;
+  cross.rotation.y = 0;
+  g.add(cross);
+
+  // pivot dot
+  const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 24), M.dark);
+  dot.position.y = TOP + 0.48;
+  g.add(dot);
+  g.position.set(x, 0, z);
+  return g;
+}
+model.add(dpad(-2.62, 1.62));
+
+/* ---------- face buttons ---------- */
+function faceButton(x, z, mat, letter) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.34, 40), mat);
+  body.position.y = TOP + 0.12;
+  body.castShadow = body.receiveShadow = true;
+  g.add(body);
+
+  const tex = letterTexture(letter, '#ffffff', '#' + mat.color.getHexString(), null);
+  const capMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4, metalness: 0.05 });
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.04, 40), [mat, capMat, mat]);
+  cap.position.y = TOP + 0.31;
+  g.add(cap);
+  g.position.set(x, 0, z);
+  return g;
+}
+const bx = 3.12, bz = -1.05, bs = 1.10;
+model.add(
+  faceButton(bx, bz - bs, M.yellow, 'Y'),
+  faceButton(bx, bz + bs, M.green, 'A'),
+  faceButton(bx - bs, bz, M.blue, 'X'),
+  faceButton(bx + bs, bz, M.red, 'B')
+);
+
+/* ---------- guide button ---------- */
+const guide = new THREE.Group();
+const guideRing = new THREE.Mesh(new THREE.TorusGeometry(0.93, 0.14, 14, 56), M.chrome);
+guideRing.rotation.x = -Math.PI / 2;
+guideRing.position.y = TOP + 0.1;
+guide.add(guideRing);
+
+const orb = new THREE.Mesh(new THREE.SphereGeometry(0.82, 40, 24, 0, Math.PI * 2, 0, Math.PI * 0.5), M.chrome);
+orb.scale.y = 0.5;
+orb.position.y = TOP + 0.06;
+guide.add(orb);
+
+const guideTex = letterTexture('X', '#3ecf4f', '#e9eef4', '#3ecf4f');
+const guideCap = new THREE.Mesh(
+  new THREE.CircleGeometry(0.72, 48),
+  new THREE.MeshStandardMaterial({ map: guideTex, roughness: 0.3, metalness: 0.5 })
+);
+guideCap.rotation.x = -Math.PI / 2;
+guideCap.position.y = TOP + 0.42;
+guide.add(guideCap);
+guide.position.set(0, 0, -2.02);
+model.add(guide);
+
+/* ---------- start / back ---------- */
+function pill(x, z, w) {
+  const g = roundBox(w, 0.42, 0.72, 0.2, M.gray);
+  g.position.set(x, TOP + 0.04, z);
+  return g;
+}
+model.add(pill(-1.16, -1.30, 0.88), pill(1.16, -1.30, 0.88));
+
+/* ---------- sit on floor ---------- */
+model.updateMatrixWorld(true);
+const bb = new THREE.Box3().setFromObject(model);
+model.position.y -= bb.min.y;
+model.updateMatrixWorld(true);
+
+/* ---------- camera presets ---------- */
+const R = 31.5;
+const presets = {
+  tq:    { theta: 28, phi: 50 },
+  top:   { theta: 0,  phi: 4 },
+  front: { theta: 180, phi: 72 },
+  side:  { theta: 90, phi: 74 },
+  back:  { theta: 0,  phi: 74 },
+};
+function setAngle(deg) {
+  const a = deg * Math.PI / 180;
+  const ph = 50 * Math.PI / 180;
+  camera.position.set(Math.sin(a) * R * Math.sin(ph), R * Math.cos(ph) + controls.target.y, Math.cos(a) * R * Math.sin(ph));
+  camera.lookAt(controls.target);
+  controls.update();
+  renderer.render(scene, camera);
+}
+function goPreset(name) {
+  const p = presets[name] || presets.tq;
+  controls.autoRotate = false;
+  const th = p.theta * Math.PI / 180, ph = p.phi * Math.PI / 180;
+  camera.position.set(
+    R * Math.sin(ph) * Math.sin(th),
+    R * Math.cos(ph) + controls.target.y,
+    R * Math.sin(ph) * Math.cos(th)
+  );
+  camera.lookAt(controls.target);
+  controls.update();
+}
+
+const q = new URLSearchParams(location.search);
+if (q.has('nogui')) document.body.classList.add('nogui');
+controls.autoRotate = !q.has('angle');
+controls.autoRotateSpeed = 0.55;
+if (q.has('angle')) goPreset(q.get('angle'));
+else goPreset('tq');
+
+document.querySelectorAll('#hud button').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('#hud button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    goPreset(b.dataset.a);
+  };
+});
+
+/* ---------- loop ---------- */
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+});
+
+/* ---------- debug hook ---------- */
+window.__T = { THREE, scene, camera, renderer, controls, model, fans: [], setAngle, goPreset };
+window.__ready = true;
+</script>
+</body>
+</html>
