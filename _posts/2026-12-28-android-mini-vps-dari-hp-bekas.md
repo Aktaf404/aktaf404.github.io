@@ -27,6 +27,9 @@ Dari repo itu aku ambil fondasinya — server Node.js satu file dengan dashboard
 
 Dashboard dan API-nya wajib login, tapi folder `/sites/<nama>/` bisa dibuka publik tanpa login — jadi HP ini bisa sekalian jadi hosting situs statis kecil-kecilan.
 
+![Dashboard Mini VPS: CPU, memory, storage, baterai 88%, dan uptime server](/assets/img/mini-vps-dashboard.png)
+_Dashboard-nya langsung dari HP: kartu CPU, memory, storage, baterai, dan uptime, plus grafik, daftar website statis, dan info sistem._
+
 ![Dashboard Android Mini VPS](/assets/img/android-mini-vps-dashboard.png)
 *Dashboard-nya: uptime, RAM, CPU load, dan storage HP yang jadi server, plus form upload situs statis.*
 
@@ -35,6 +38,9 @@ Dashboard dan API-nya wajib login, tapi folder `/sites/<nama>/` bisa dibuka publ
 ### 1. Login PIN diganti password beneran
 
 Versi aslinya pakai PIN 5 digit. Buat sesuatu yang bisa diakses dari internet, itu terlalu tipis. Aku ganti jadi password yang disimpan sebagai hash **scrypt** di file `.env` — password aslinya tidak pernah ditulis di kode. Rate limit login tetap dipertahankan: 5 kali salah, dikunci 15 menit. Halaman loginnya juga sekarang menampilkan pesan error dan sisa percobaan, bukan diam saja.
+
+![Halaman login Mini VPS](/assets/img/mini-vps-login.png)
+_Halaman loginnya: satu password, tanpa PIN lagi._
 
 ### 2. Metrik CPU yang tadinya bohong
 
@@ -56,6 +62,9 @@ Awalnya semua ini rapuh: HP restart sekali, server dan tunnel ikut mati, harus d
 - **Termux:Boot** menjalankan script auto-start tiap HP selesai booting: `termux-wake-lock` supaya proses tidak dibunuh sistem, `sshd` buat akses jarak jauh, jeda sebentar, lalu watchdog yang mengambil alih sisanya.
 
 Hasilnya: HP restart pun tidak masalah. Tunggu satu-dua menit, semuanya nyala sendiri.
+
+![Hasil tes di terminal Termux: login ditolak tanpa password, situs publik terbuka, dan data /api/stats](/assets/img/mini-vps-test-terminal.png)
+_Bukti tesnya di terminal: tanpa login ditolak (303/401), password benar masuk (200), situs publik terbuka tanpa login, dan `/api/stats` mengembalikan data sistem aslinya._
 
 ![Hasil tes server di Termux](/assets/img/android-mini-vps-test.png)
 *Tes dari dalam HP-nya sendiri: tanpa login ditolak/dialihkan ke login, password salah ditolak, password benar masuk, dan situs publik bisa dibuka tanpa login.*
