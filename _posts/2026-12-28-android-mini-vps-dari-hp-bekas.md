@@ -3,6 +3,7 @@ title: "HP Bekas Jadi Mini VPS: Dashboard, Tunnel, dan Watchdog di Termux"
 date: 2026-12-28 09:39:00 +0700
 categories: [Homelab, Android]
 tags: [termux, android, mini-vps, cloudflare-tunnel, tailscale, nodejs, watchdog]
+image: /assets/img/android-mini-vps-dashboard.png
 ---
 
 HP lama yang nganggur di laci itu sebenarnya komputer kecil yang lengkap: CPU 8 core, RAM beberapa GB, storage, Wi-Fi, plus baterai bawaan yang berfungsi seperti UPS. Jadi kemarin aku ubah Redmi Note 9 Pro-ku jadi **mini VPS** yang jalan 24 jam dari Termux — lengkap dengan dashboard monitoring, akses publik lewat tunnel, dan watchdog yang nyalain ulang semuanya sendiri kalau ada yang mati.
@@ -25,6 +26,9 @@ Dari repo itu aku ambil fondasinya — server Node.js satu file dengan dashboard
 | Penjaga | Watchdog tiap 30 detik + Termux:Boot buat auto-start |
 
 Dashboard dan API-nya wajib login, tapi folder `/sites/<nama>/` bisa dibuka publik tanpa login — jadi HP ini bisa sekalian jadi hosting situs statis kecil-kecilan.
+
+![Dashboard Android Mini VPS](/assets/img/android-mini-vps-dashboard.png)
+*Dashboard-nya: uptime, RAM, CPU load, dan storage HP yang jadi server, plus form upload situs statis.*
 
 ## Yang aku ubah dari aslinya
 
@@ -52,6 +56,9 @@ Awalnya semua ini rapuh: HP restart sekali, server dan tunnel ikut mati, harus d
 - **Termux:Boot** menjalankan script auto-start tiap HP selesai booting: `termux-wake-lock` supaya proses tidak dibunuh sistem, `sshd` buat akses jarak jauh, jeda sebentar, lalu watchdog yang mengambil alih sisanya.
 
 Hasilnya: HP restart pun tidak masalah. Tunggu satu-dua menit, semuanya nyala sendiri.
+
+![Hasil tes server di Termux](/assets/img/android-mini-vps-test.png)
+*Tes dari dalam HP-nya sendiri: tanpa login ditolak/dialihkan ke login, password salah ditolak, password benar masuk, dan situs publik bisa dibuka tanpa login.*
 
 ## Pelajaran dari oprekan ini
 
