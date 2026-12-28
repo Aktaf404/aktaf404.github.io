@@ -3,7 +3,7 @@ title: "HP Bekas Jadi Mini VPS: Dashboard, Tunnel, dan Watchdog di Termux"
 date: 2026-12-28 09:39:00 +0700
 categories: [Homelab, Android]
 tags: [termux, android, mini-vps, cloudflare-tunnel, tailscale, nodejs, watchdog]
-image: /assets/img/android-mini-vps-dashboard.png
+image: /assets/img/mini-vps-dashboard.png
 ---
 
 HP lama yang nganggur di laci itu sebenarnya komputer kecil yang lengkap: CPU 8 core, RAM beberapa GB, storage, Wi-Fi, plus baterai bawaan yang berfungsi seperti UPS. Jadi kemarin aku ubah Redmi Note 9 Pro-ku jadi **mini VPS** yang jalan 24 jam dari Termux — lengkap dengan dashboard monitoring, akses publik lewat tunnel, dan watchdog yang nyalain ulang semuanya sendiri kalau ada yang mati.
@@ -30,8 +30,6 @@ Dashboard dan API-nya wajib login, tapi folder `/sites/<nama>/` bisa dibuka publ
 ![Dashboard Mini VPS: CPU, memory, storage, baterai 88%, dan uptime server](/assets/img/mini-vps-dashboard.png)
 _Dashboard-nya langsung dari HP: kartu CPU, memory, storage, baterai, dan uptime, plus grafik, daftar website statis, dan info sistem._
 
-![Dashboard Android Mini VPS](/assets/img/android-mini-vps-dashboard.png)
-*Dashboard-nya: uptime, RAM, CPU load, dan storage HP yang jadi server, plus form upload situs statis.*
 
 ## Yang aku ubah dari aslinya
 
@@ -66,8 +64,6 @@ Hasilnya: HP restart pun tidak masalah. Tunggu satu-dua menit, semuanya nyala se
 ![Hasil tes di terminal Termux: login ditolak tanpa password, situs publik terbuka, dan data /api/stats](/assets/img/mini-vps-test-terminal.png)
 _Bukti tesnya di terminal: tanpa login ditolak (303/401), password benar masuk (200), situs publik terbuka tanpa login, dan `/api/stats` mengembalikan data sistem aslinya._
 
-![Hasil tes server di Termux](/assets/img/android-mini-vps-test.png)
-*Tes dari dalam HP-nya sendiri: tanpa login ditolak/dialihkan ke login, password salah ditolak, password benar masuk, dan situs publik bisa dibuka tanpa login.*
 
 ## Pelajaran dari oprekan ini
 
